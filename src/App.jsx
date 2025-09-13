@@ -1,6 +1,6 @@
 import { useState } from "react"
 import "./app.css"
-import "./calc.css"
+import style from "./calc.module.css"
 
 export const App = () => {
 
@@ -8,7 +8,11 @@ export const App = () => {
 	const [resultRow, setResultRow] = useState("0")
 
 	function addSymbol(symbol) {
-		setResultRow(resultRow === "0" ? symbol : resultRow + symbol)
+		if (
+			(symbol === "+" || symbol === "-")
+			&& (resultRow[resultRow.length - 1] === symbol || resultRow.length === 1)
+		) return
+		setResultRow(resultRow === "0" ? `${symbol}` : `${resultRow}${symbol}`)
 	}
 
 	function clear() {
@@ -16,25 +20,56 @@ export const App = () => {
 	}
 
 	function calculate() {
-		const result = eval(resultRow)
-		setResultRow(result)
+		try {
+			const parts = resultRow.split(/(?=[+-])/);
+			return parts.reduce((acc, part) => {
+			if (part.startsWith('+')) {
+				return acc + parseInt(part.slice(1));
+			} else if (part.startsWith('-')) {
+				return acc - parseInt(part.slice(1));
+			} else {
+				return acc + parseInt(part);
+			}
+		}, 0);
+		} catch (e) {
+			console.log(e)
+			return 0
+		}
+	}
+
+	function equal() {
+		setResultRow(calculate(resultRow))
 	}
 
 	return <div className="app">
-		<div className="calculator">
-			<div className="display">{resultRow}</div>
-			<div className="buttons">
+		<div className={style.calculator}>
+			<div className={style.display}>{resultRow}</div>
+			<div className={style.buttons}>
 				{
 					symbols.map((s, i) => {
 						if (
 							s === "+"
 							|| s === "-"
-						) return <button key={i} className="operation" onClick={() => addSymbol(s)}>{s}</button>
-						if (
-							s === "="
-						) return <button key={i} className="operation" onClick={() => calculate()}>{s}</button>
-						if (s === "C") return <button key={i} className="clear" onClick={clear}>{s}</button>
-						return <button key={i} className={s === 0 ? 'number zero' : 'number'} onClick={() => addSymbol(s)}>{s}</button>
+						) return <button
+							key={i}
+							className={style.operation}
+							onClick={() => addSymbol(s)}
+						>{s}</button>
+						if (s === "=") return <button
+							key={i}
+							className={style.operation}
+							onClick={() => equal()}
+						>{s}</button>
+						if (s === "C") return <button
+							key={i}
+							className={style.clear}
+							onClick={clear}
+						>{s}</button>
+						return <button
+							key={i}
+							className={s === 0 ? style.zero : style.number}
+							onClick={() => addSymbol(s)}
+						>{s}</button>
 					})
 				}
 			</div>
